@@ -1,6 +1,10 @@
-# Render blueprint for Dispatch Copilot.
-# One-click deploy: https://render.com/new → connect this repo → Render reads
-# this file automatically.
+# Render blueprint for Dispatch Copilot (trucker-path).
+# One-click deploy: https://dashboard.render.com/select-repo?type=blueprint
+# Render reads this file automatically when the repo is selected.
+#
+# Free tier = no persistent disk, so the SQLite DB is created during build
+# and lives inside the deploy artifact. Data resets on every redeploy (the
+# seed step always runs), which is exactly what we want for a fresh demo.
 
 services:
   - type: web
@@ -19,12 +23,8 @@ services:
     healthCheckPath: /
     envVars:
       - key: DATABASE_URL
-        value: file:/var/data/dev.db
+        value: file:./prisma/dev.db
       - key: NODE_VERSION
         value: "20"
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
-    disk:
-      name: data
-      mountPath: /var/data
-      sizeGB: 1
