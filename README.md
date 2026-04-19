@@ -5,7 +5,7 @@ ASU Globehack 2026 · Trucker Path track.
 
 ## 🚀 Try it live
 
-[![Try it — live demo](https://img.shields.io/badge/Try%20it-live%20demo-16a34a?style=for-the-badge&logo=vercel&logoColor=white)](https://dispatch-copilot.onrender.com)
+[![Try it — live demo](https://img.shields.io/badge/Try%20it-live%20demo-16a34a?style=for-the-badge&logo=vercel&logoColor=white)](https://trucker-path.onrender.com)
 
 > First load may cold-start for ~30 sec (free tier). Demo fleet: **Rivera Freight** — 7 drivers, 7 trucks, 10 loads, 25 alerts over a 48-hour window.
 >
