@@ -1,0 +1,270 @@
+// Dispatch Copilot — Prisma schema
+// All money: USD. All distances: statute miles. All weights: pounds.
+// Timestamps: UTC in DB; UI renders local.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Fleet {
+  id        String   @id @default(cuid())
+  name      String
+  hqCity    String
+  hqState   String
+  usdot     String
+  createdAt DateTime @default(now())
+
+  drivers Driver[]
+  trucks  Truck[]
+  loads   Load[]
+}
+
+model Driver {
+  id            String @id @default(cuid())
+  fleetId       String
+  fleet         Fleet  @relation(fields: [fleetId], references: [id])
+  firstName     String
+  lastName      String
+  eldUsername   String @unique
+  licenseNumber String
+  licenseState  String
+  phone         String
+  homeCity      String
+  homeState     String
+  homeLat       Float  @default(0)
+  homeLon       Float  @default(0)
+  cycleType     Int // 7 or 8
+  cycleLimit    Int // 60 or 70
+  yearsOnFleet  Int    @default(0)
+  active        Boolean @default(true)
+  hazmatCert    Boolean @default(false)
+  preferences   String // JSON: { homeByFriday: bool, maxDaysOut: number, ... }
+  // Driver-set availability from the mobile app. This is what the "Available"
+  // hard filter reads — separate from HOS so a driver can tap "on break" even
+  // if their 11-hour clock still has room.
+  mobileStatus           String   @default("READY") // READY | ON_BREAK | OFF_DUTY | IN_TRANSIT
+  mobileStatusUpdatedAt  DateTime @default(now())
+
+  hosSnapshots  HosSnapshot[]
+  assignments   Assignment[]
+  telemetry     TelemetryEvent[]
+  costSnapshots CostSnapshot[]
+
+  createdAt DateTime @default(now())
+}
+
+model Truck {
+  id            String  @id @default(cuid())
+  fleetId       String
+  fleet         Fleet   @relation(fields: [fleetId], references: [id])
+  powerUnitNo   String // e.g. "RF-14"
+  vin           String  @unique
+  equipment     String // VAN | REEFER | FLATBED
+  lengthFt      Int
+  heightIn      Int
+  maxWeightLbs  Int
+  hazmatCapable Boolean @default(false)
+  mpg           Float
+
+  currentLat  Float?
+  currentLon  Float?
+  currentCity String?
+
+  assignments   Assignment[]
+  telemetry     TelemetryEvent[]
+  costSnapshots CostSnapshot[]
+  fuelPurchases FuelPurchase[]
+}
+
+model Load {
+  id          String   @id @default(cuid())
+  fleetId     String
+  fleet       Fleet    @relation(fields: [fleetId], references: [id])
+  refNumber   String   @unique
+  shipper     String
+  consignee   String
+  originCity  String
+  originState String
+  originLat   Float
+  originLon   Float
+  destCity    String
+  destState   String
+  destLat     Float
+  destLon     Float
+  pickupAt    DateTime
+  deliverBy   DateTime
+  equipment   String // VAN | REEFER | FLATBED
+  weightLbs   Int
+  lengthFt    Int
+  rateTotal   Float
+  rpmAllIn    Float
+  loadedMiles Float
+  stops       Int    @default(2)
+  hazmat      Boolean @default(false)
+  status      String  @default("OPEN") // OPEN | ASSIGNED | IN_TRANSIT | DELIVERED | CANCELLED
+
+  assignment    Assignment?
+  invoice       Invoice?
+  routeSegments RouteSegment[]
+
+  createdAt DateTime @default(now())
+}
+
+model Assignment {
+  id          String    @id @default(cuid())
+  loadId      String    @unique
+  load        Load      @relation(fields: [loadId], references: [id])
+  driverId    String
+  driver      Driver    @relation(fields: [driverId], references: [id])
+  truckId     String
+  truck       Truck     @relation(fields: [truckId], references: [id])
+  deadheadMi  Float
+  status      String    @default("ASSIGNED")
+  assignedAt  DateTime  @default(now())
+  acceptedAt  DateTime?
+  pickedUpAt  DateTime?
+  deliveredAt DateTime?
+  snapshot    String // JSON: ranked score at assignment time
+}
+
+model HosSnapshot {
+  id                      String   @id @default(cuid())
+  driverId                String
+  driver                  Driver   @relation(fields: [driverId], references: [id])
+  capturedAt              DateTime
+  drivingSinceReset       Float // 0..11
+  onDutyWindowElapsed     Float // 0..14
+  drivingSinceLastBreak   Float // 0..8
+  cycleHours              Float // 0..60/70
+  currentStatus           String // OFF_DUTY | SLEEPER | DRIVING | ON_DUTY
+  nextResetAvailableAt    DateTime
+  adverseConditionsActive Boolean  @default(false)
+
+  @@index([driverId, capturedAt])
+}
+
+model TelemetryEvent {
+  id                    String   @id @default(cuid())
+  driverId              String
+  driver                Driver   @relation(fields: [driverId], references: [id])
+  truckId               String
+  truck                 Truck    @relation(fields: [truckId], references: [id])
+  eventSequenceId       String
+  eventRecordStatus     Int
+  eventRecordOrigin     Int
+  eventType             Int
+  eventCode             Int
+  eventDate             String // MMDDYY local
+  eventTime             String // HHMMSS local
+  capturedAt            DateTime
+  accumulatedMiles      Float?
+  elapsedEngineHours    Float?
+  lat                   Float?
+  lon                   Float?
+  latSentinel           String?
+  distanceSinceLastFix  Int      @default(0)
+  malfDiagCode          String?
+  malfunctionFlag       Boolean  @default(false)
+  diagnosticFlag        Boolean  @default(false)
+  eventDataCheck        String
+  lineDataCheck         String
+
+  @@index([driverId, capturedAt])
+  @@index([truckId, capturedAt])
+}
+
+model Alert {
+  id          String    @id @default(cuid())
+  kind        String // IDLE_LONG | DETENTION | MALFUNCTION | HOS_WARNING | DEADHEAD_DRIFT
+  severity    String // LOW | MEDIUM | HIGH
+  subjectType String // DRIVER | TRUCK | LOAD
+  subjectId   String
+  message     String
+  payload     String // JSON
+  firedAt     DateTime  @default(now())
+  ackedAt     DateTime?
+}
+
+model CostSnapshot {
+  id            String   @id @default(cuid())
+  scope         String // FLEET | DRIVER | TRUCK | LOAD | LANE
+  scopeId       String
+  // PER_LOAD snapshots fire once when a load delivers (dispatcher lens).
+  // ROLLING_30 / ROLLING_60 / ROLLING_90 are recomputed nightly (owner lens).
+  // DAILY / WEEKLY kept for seed fixtures + trend charts.
+  cadence       String   @default("DAILY")
+  periodStart   DateTime
+  periodEnd     DateTime
+  miles         Float
+  loadedMiles   Float
+  deadheadMiles Float
+  revenue       Float
+  fuelCost      Float
+  driverPay     Float
+  maintenance   Float
+  insurance     Float
+  tolls         Float
+  overhead      Float
+  permitsTires  Float
+  truckPayments Float
+  cpm           Float
+  variableCpm   Float   @default(0)
+  rpm           Float
+  marginPerMile Float
+  netContributionUsd Float @default(0)
+  // Data provenance — where each number came from. JSON blob so the UI can
+  // render "Fuel card · WEX #4421", "Payroll · ADP", "ELD odometer" etc.
+  sources       String  @default("{}")
+  createdAt     DateTime @default(now())
+  driverId      String?
+  driver        Driver?  @relation(fields: [driverId], references: [id])
+  truckId       String?
+  truck         Truck?   @relation(fields: [truckId], references: [id])
+  loadId        String?
+
+  @@index([scope, scopeId, periodStart])
+  @@index([cadence, periodStart])
+}
+
+model FuelPurchase {
+  id          String   @id @default(cuid())
+  truckId     String
+  truck       Truck    @relation(fields: [truckId], references: [id])
+  purchasedAt DateTime
+  station     String
+  city        String
+  state       String
+  gallons     Float
+  pricePerGal Float
+  total       Float
+}
+
+model RouteSegment {
+  id              String @id @default(cuid())
+  loadId          String
+  load            Load   @relation(fields: [loadId], references: [id])
+  index           Int
+  fromLat         Float
+  fromLon         Float
+  toLat           Float
+  toLon           Float
+  distanceMi      Float
+  corridor        String?
+  tolls           Float  @default(0)
+  corridorCostIdx Float  @default(1.0)
+}
+
+model Invoice {
+  id       String    @id @default(cuid())
+  loadId   String    @unique
+  load     Load      @relation(fields: [loadId], references: [id])
+  amount   Float
+  issuedAt DateTime  @default(now())
+  paidAt   DateTime?
+  status   String    @default("ISSUED")
+}

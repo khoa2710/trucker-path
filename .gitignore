@@ -1,0 +1,15 @@
+node_modules
+.next
+.turbo
+out
+dist
+coverage
+*.log
+.env
+.env.local
+.env.*.local
+.DS_Store
+prisma/dev.db
+prisma/dev.db-journal
+.bin
+next-env.d.ts

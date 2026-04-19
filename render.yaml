@@ -1,0 +1,30 @@
+# Render blueprint for Dispatch Copilot.
+# One-click deploy: https://render.com/new → connect this repo → Render reads
+# this file automatically.
+
+services:
+  - type: web
+    name: dispatch-copilot
+    runtime: node
+    plan: free
+    buildCommand: |
+      corepack enable &&
+      corepack prepare pnpm@9.15.9 --activate &&
+      pnpm install --frozen-lockfile &&
+      pnpm prisma generate &&
+      pnpm prisma migrate deploy &&
+      pnpm prisma db seed &&
+      pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        value: file:/var/data/dev.db
+      - key: NODE_VERSION
+        value: "20"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1

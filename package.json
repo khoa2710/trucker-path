@@ -1,0 +1,60 @@
+{
+  "name": "dispatch-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dispatch Copilot — HOS-aware Smart Dispatch + Cost Intelligence for small trucking fleets. ASU Globehack 2026 · Trucker Path track.",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev --name init",
+    "prisma:seed": "prisma db seed",
+    "prisma:reset": "prisma migrate reset --force",
+    "prisma:studio": "prisma studio",
+    "setup": "prisma migrate dev --name init && prisma db seed"
+  },
+  "dependencies": {
+    "@prisma/client": "5.14.0",
+    "@tanstack/react-query": "5.36.0",
+    "@elevenlabs/elevenlabs-js": "2.0.0",
+    "class-variance-authority": "0.7.0",
+    "clsx": "2.1.1",
+    "lucide-react": "0.378.0",
+    "maplibre-gl": "4.7.1",
+    "next": "14.2.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "recharts": "2.12.7",
+    "tailwind-merge": "2.3.0",
+    "tailwindcss-animate": "1.0.7",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@testing-library/react": "15.0.7",
+    "@types/node": "20.12.7",
+    "@types/react": "18.3.1",
+    "@types/react-dom": "18.3.0",
+    "@vitejs/plugin-react": "4.2.1",
+    "autoprefixer": "10.4.19",
+    "eslint": "8.57.0",
+    "eslint-config-next": "14.2.3",
+    "jsdom": "24.0.0",
+    "postcss": "8.4.38",
+    "prisma": "5.14.0",
+    "tailwindcss": "3.4.3",
+    "tsx": "4.10.5",
+    "typescript": "5.4.5",
+    "vitest": "1.6.0"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.9"
+}
